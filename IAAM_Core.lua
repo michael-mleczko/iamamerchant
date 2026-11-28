@@ -66,6 +66,73 @@ end
 
 --============================================================
 --
+--             Shop name
+--
+--  A name for the own shop, shown to other players above the character
+--  name. At most 64 characters; also limited to 160 bytes, so that it
+--  fits into one addon message together with the other HELLO fields.
+--
+
+IAAM.CORE.MAX_SHOP_NAME_LETTERS = 64
+IAAM.CORE.MAX_SHOP_NAME_BYTES   = 160
+
+--
+-- Removes escape sequences ("|") and control characters, trims spaces
+-- and cuts the text to the limits. Returns nil for an empty name.
+--
+function IAAM.CORE.CleanShopName(Text)
+    if type(Text) ~= "string" then
+        return nil
+    end
+    -- Whole escape sequences first (colors, links, textures), then any "|" left
+    Text = string.gsub(Text, "|c%x%x%x%x%x%x%x%x", "")
+    Text = string.gsub(Text, "|cn[^:]*:", "")
+    Text = string.gsub(Text, "|r", "")
+    Text = string.gsub(Text, "|H.-|h(.-)|h", "%1")
+    Text = string.gsub(Text, "|[TA].-|[ta]", "")
+    Text = string.gsub(Text, "|", "")
+    Text = string.gsub(Text, "%c", " ")
+    Text = string.match(Text, "^%s*(.-)%s*$")
+    local Parts, Letters, Bytes = {}, 0, 0
+    -- One UTF-8 character: a start byte followed by continuation bytes
+    for Char in string.gmatch(Text, "[%z\1-\127\194-\244][\128-\191]*") do
+        if Letters >= IAAM.CORE.MAX_SHOP_NAME_LETTERS or Bytes + #Char > IAAM.CORE.MAX_SHOP_NAME_BYTES then
+            break
+        end
+        table.insert(Parts, Char)
+        Letters = Letters + 1
+        Bytes = Bytes + #Char
+    end
+    local Name = string.match(table.concat(Parts), "^(.-)%s*$")
+    if Name == "" then
+        return nil
+    end
+    return Name
+end
+
+function IAAM.CORE.GetShopName()
+    return IAAM_Character.ShopName
+end
+
+--
+-- Sets (or with nil/empty text removes) the own shop name and tells the
+-- reachable merchants about it
+--
+function IAAM.CORE.SetShopName(Text)
+    IAAM_Character.ShopName = IAAM.CORE.CleanShopName(Text)
+    if IAAM_Character.ShopName then
+        print("IAmAMerchant: Your shop is now called \""..IAAM_Character.ShopName.."\".")
+    else
+        print("IAmAMerchant: Your shop has no name now; other players see your character name.")
+    end
+    IAAM.NET.AnnounceShopName()
+    if IAAM_VW:IsShown() and IAAM.VW.IsOwnShop() then
+        IAAM_VW:SetTitle(IAAM.VW.GetTitle(IAAM_VW.Name))
+    end
+end
+
+--============================================================
+--
 --             IAAM.CORE.GetName()
 --
 --  Returns the name of a player unit as used for addon messages.
@@ -191,6 +258,7 @@ function IAAM.CORE.PrintCommands(index)
     print("/iaam add <item_link> <item_count> <price>")
     print("/iaam toggleshowall")
     print("/iaam clear")
+    print("/iaam name [<name>] - set the name of your shop (up to 64 characters)")
     print("/iaam diag - test communication with this character only")
     print("/iaam diag <name> - test communication with another player")
     print("/iaam diag show - show the last diagnosis report")

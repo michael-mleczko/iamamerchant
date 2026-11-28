@@ -35,6 +35,23 @@ end
 
 --============================================================
 --
+--             IAAM.VW.GetTitle()
+--
+--  The shop name of a merchant if set, otherwise the character name
+--
+function IAAM.VW.GetTitle(Name)
+    local ShopName
+    if Name == IAAM.CORE.GetName("player") then
+        ShopName = IAAM.CORE.GetShopName()
+    else
+        local Peer = IAAM.NET.Peers[Name]
+        ShopName = Peer and Peer.ShopName
+    end
+    return ShopName or Name
+end
+
+--============================================================
+--
 --             IAAM.VW.GetItemsForSaleTable()
 --
 function IAAM.VW.GetItemsForSaleTable()
@@ -255,6 +272,10 @@ function IAAM.VW.OnLoad(self)
         end
     end)
     IAAM_VW.NextPageButton:SetScript("OnClick", IAAM.VW.NextPageButton.OnClick)
+    IAAM_VW.ShopNameButton:SetText("Shop name")
+    IAAM_VW.ShopNameButton:SetScript("OnClick", function()
+        StaticPopup_Show("IAAM.ShopNamePopup")
+    end)
     IAAM_VW.PrevPageButton:SetScript("OnClick", IAAM.VW.PrevPageButton.OnClick)
 end
 
@@ -280,7 +301,8 @@ function IAAM.VW.OnShow(self)
     if Name == nil then
         self:Hide()
     else
-        IAAM_VW:SetTitle(Name)
+        IAAM_VW:SetTitle(IAAM.VW.GetTitle(Name))
+        IAAM_VW.ShopNameButton:SetShown(IAAM.VW.IsOwnShop())
         if Name == IAAM.CORE.GetName("player") then
             SetPortraitTexture(IAAM_VWPortrait, "player")
         else
@@ -441,6 +463,38 @@ function IAAM.VW.Update()
         end
     end
 end
+
+--
+-- Popup to enter the shop name (/iaam name, or the button in the own
+-- vendor window). An empty name removes it.
+--
+StaticPopupDialogs["IAAM.ShopNamePopup"] = {
+    text         = "Name of your shop (up to 64 characters).\nOther players see it above your character name. Leave it empty to remove it.",
+    button1      = ACCEPT,
+    button2      = CANCEL,
+    hasEditBox   = true,
+    OnShow = function(Dialog)
+        local EditBox = Dialog:GetEditBox()
+        EditBox:SetMaxLetters(IAAM.CORE.MAX_SHOP_NAME_LETTERS)
+        EditBox:SetMaxBytes(IAAM.CORE.MAX_SHOP_NAME_BYTES + 1)
+        EditBox:SetText(IAAM.CORE.GetShopName() or "")
+        EditBox:HighlightText()
+        EditBox:SetFocus()
+    end,
+    OnAccept = function(Dialog)
+        IAAM.CORE.SetShopName(Dialog:GetEditBox():GetText())
+    end,
+    EditBoxOnEnterPressed = function(EditBox)
+        IAAM.CORE.SetShopName(EditBox:GetText())
+        StaticPopup_Hide("IAAM.ShopNamePopup")
+    end,
+    EditBoxOnEscapePressed = function()
+        StaticPopup_Hide("IAAM.ShopNamePopup")
+    end,
+    timeout      = 0,
+    whileDead    = true,
+    hideOnEscape = true,
+}
 
 StaticPopupDialogs["IAAM.VW.AddItemPopup"] = {
     text           = "Specify the stack size and stack price:",

@@ -24,6 +24,17 @@ function IAAM.SLASH.HandleCommand(Message, EditBox)
     -- Handled first, because partner names on Forever contain a space.
     --
     local Command, Argument = string.match(Message, "^%s*(%S+)%s*(.-)%s*$")
+    --
+    -- Shop name: /iaam name [<name>]. Without a name, a popup opens.
+    --
+    if Command and string.lower(Command) == "name" then
+        if Argument == "" then
+            StaticPopup_Show("IAAM.ShopNamePopup")
+        else
+            IAAM.CORE.SetShopName(Argument)
+        end
+        return
+    end
     if Command and string.lower(Command) == "diag" then
         if string.lower(Argument) == "show" then
             IAAM.DIAG.ShowLastReport()

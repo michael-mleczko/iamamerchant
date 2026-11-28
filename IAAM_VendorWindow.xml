@@ -147,6 +147,13 @@
                     <Anchor point="BOTTOMRIGHT" relativeTo="IAAM_VW" relativePoint="BOTTOMRIGHT" x="-4" y="7"/>
                 </Anchors>
             </Frame>
+            <!-- Only shown in the own shop, see IAAM.VW.OnShow -->
+            <Button parentKey="ShopNameButton" inherits="UIPanelButtonTemplate" hidden="true">
+                <Size x="110" y="22"/>
+                <Anchors>
+                    <Anchor point="BOTTOMLEFT" x="8" y="5"/>
+                </Anchors>
+            </Button>
             <Button parentKey="PrevPageButton">
                 <Size x="32" y="32"/>
                 <Anchors>
