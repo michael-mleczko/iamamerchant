@@ -497,6 +497,32 @@ function IAAM.NET.FilterChannelNotice(_, _, ...)
     return ChannelBaseName == IAAM.NET.CHANNEL_NAME or ChannelBaseName == IAAM.NET.OLD_CHANNEL_NAME
 end
 
+--
+-- When the game rejoins a password protected channel at login (e.g. from
+-- the saved chat settings), it doesn't send the password, and the
+-- server asks for it with CHANNEL_PASSWORD_REQUEST. Blizzard then shows
+-- a password popup. For the addon's channels, hide that popup; rejoin
+-- the v3 channel with its password and leave the version 2 channel out.
+--
+function IAAM.NET.OnPasswordRequest(ChannelName)
+    if type(ChannelName) ~= "string" then
+        return
+    end
+    local LowerName = string.lower(ChannelName)
+    local IsOwnChannel = LowerName == string.lower(IAAM.NET.CHANNEL_NAME)
+    local IsOldChannel = LowerName == string.lower(IAAM.NET.OLD_CHANNEL_NAME)
+    if not IsOwnChannel and not IsOldChannel then
+        return
+    end
+    -- Blizzard's popup is shown for the same event, possibly after this
+    C_Timer.After(0, function()
+        StaticPopup_Hide("CHAT_CHANNEL_PASSWORD", ChannelName)
+    end)
+    if IsOwnChannel then
+        JoinPermanentChannel(IAAM.NET.CHANNEL_NAME, IAAM.NET.CHANNEL_PASSWORD)
+    end
+end
+
 function IAAM.NET.Init()
     C_ChatInfo.RegisterAddonMessagePrefix(IAAM.NET.PREFIX)
     if ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter then
@@ -506,11 +532,14 @@ function IAAM.NET.Init()
     IAAM.NET.Frame = CreateFrame("Frame")
     IAAM.NET.Frame:RegisterEvent("CHAT_MSG_ADDON")
     IAAM.NET.Frame:RegisterEvent("CHANNEL_ROSTER_UPDATE")
+    IAAM.NET.Frame:RegisterEvent("CHANNEL_PASSWORD_REQUEST")
     IAAM.NET.Frame:SetScript("OnEvent", function(self, Event, ...)
         if Event == "CHAT_MSG_ADDON" then
             IAAM.NET.OnAddonMessage(...)
         elseif Event == "CHANNEL_ROSTER_UPDATE" then
             IAAM.NET.ReadRoster(...)
+        elseif Event == "CHANNEL_PASSWORD_REQUEST" then
+            IAAM.NET.OnPasswordRequest(...)
         end
     end)
     IAAM.NET.JoinChannel()
