@@ -1,26 +1,56 @@
-# IAmAMerchant Classic (v2.3.0)
+# IAmAMerchant (v3.0.0-alpha.1) for WoW Forever
+
+> **⚠ Alpha version – still in development**
+>
+> This version of IAmAMerchant is an **alpha** and still in development. It's made public because
+> the addon can only be tested and developed further when other players are using it: it needs
+> other players with the addon to show their shops and to find yours.
+>
+> **You can help a lot by installing the addon and adding at least one item to your vendor
+> window** (see the quick guide below), so other players can find your shop.
+>
+> Expect bugs and changes. Version 3 can't talk to version 2 (WoW Classic), so all players need
+> version 3.
 
 ## Purpose
 This addon allows you to offer items you want to sell to other players and browse the items other players want to sell by using the vendor window used by NPCs.
 Items that you want to sell can be added to your vendor window with an optional price and an optional stack number.
 The vendor window automatically shows the quantity of each item that was added to the vendor window including items located on the bank.
-Merchants can be found by using the merchant tracker which shows all merchants in your guild or in the world that have items for sale.
+Merchants can be found with the merchant tracker, which lists the other players who use IAmAMerchant.
 
 ## Quick Guide
-- The default key bindings used are shift-ctrl-F5 to open your vendor window to edit your items for sale and shift-ctrl-F6 to open the merchant tracker.
+- The default key bindings are Shift-Ctrl-F5 to open your vendor window to edit your items for sale and Shift-Ctrl-F6 to open the merchant tracker.
 - Open your vendor window and drag and drop an item from your bag into the vendor window.
-- A dialogue window will open. Enter the copper price per unit for your item and press enter or click on "Add item".
+- A dialogue window will open. Enter the stack size and the copper price per stack and press Enter or click on "Add Item".
   A price of 1234567 means 123 gold, 45 silver and 67 copper.
 - You can remove items from your list by right clicking on them.
   If you want to remove all items, you can also type "/iaam clear" into the chat.
-- To search for other merchants open the merchant tracker and query any merchants by clicking on the "Query World" or "Query Guild" buttons.
-  This will show a list with either players near you or in your guild who have items for sale.
+- Give your shop a name with the "Shop name" button in your vendor window or with "/iaam name <name>" (up to 64 characters).
+  Other players see it above your character name.
+- Open the merchant tracker to find other merchants. Click on a merchant to see their items for sale.
+  The tracker refreshes itself every minute while it's open; the refresh button next to the search box asks all players again right away.
 - Get in contact with the player to buy items.
 - Type "/iaam" for a list of commands.
 
+## Known limitations on WoW Forever
+- **Internal realms:** WoW Forever runs several internal realms per ruleset (shown by `/run print(GetRealmName())`).
+  Addon messages between players on different internal realms usually don't arrive, even though the players see each other.
+  The merchant tracker still lists these players, greyed out under "Not reachable", and keeps trying to reach them.
+  You can always whisper them directly to trade.
+- Merchants without items are hidden in the merchant tracker. "/iaam toggleshowall" shows them as well.
+- Trial and veteran accounts can't send addon messages. They can browse other shops, but other players can't see theirs.
+
+## Commands
+- `/iaam` – list of commands
+- `/iaam add <item link> <stack size> <price>` – add an item to your shop
+- `/iaam clear` – remove all items from your shop
+- `/iaam name [<name>]` – set the name of your shop; without a name, a window opens
+- `/iaam toggleshowall` – also list merchants without items
+- `/iaam diag`, `/iaam diag <player name>`, `/iaam diag show` – communication test, e.g. for bug reports
+
 ## Bug reports
 If any bugs were found, please report them with a detailed description on how to reproduce the bug.
-Bugs can be reported on the addon's curseforge and wowinterface sites or by messaging me on reddit (NukiWolf2).
+Bugs can be reported on the addon's CurseForge site or by messaging me on reddit (NukiWolf2).
 
 Your bug report should answer following question:
 
@@ -30,7 +60,18 @@ Your bug report should answer following question:
     - Does the bug also occur if all other addons are disabled?
     - If not: Which addons are you using?
 
+For problems with finding other merchants, the report of `/iaam diag` helps a lot.
+
 ## Release Notes
+- v3.0.0-alpha.1
+  - Ported to WoW Forever (interface 16001). Only WoW Forever is supported.
+  - New communication (protocol v3): addon users find each other through a hidden chat channel; item lists are compressed and sent in a few messages.
+    Not compatible with version 2.
+  - New, compact merchant tracker with search, refresh button and greyed out players who can't be reached.
+  - Shop names: give your shop a name of up to 64 characters.
+  - Item icons and names show up right away when opening another player's shop.
+  - Communication test with "/iaam diag".
+  - Many bug fixes.
 - v2.3.0
   - Updated client version.
   - Fixed joining of IAmAMerchant channel.
