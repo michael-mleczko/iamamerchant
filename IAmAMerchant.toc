@@ -1,7 +1,7 @@
 ## Interface: 16001
-## Title: IAmAMerchant (v2.3.0)
-## Notes: Use "/iaam help" for further information.
-## Version: 020300
+## Title: IAmAMerchant (v3.0.0-alpha.1)
+## Notes: Sell items to other players in a vendor window. ALPHA version in development - please install it and add at least one item to your shop. Type /iaam for help.
+## Version: 3.0.0-alpha.1
 ## SavedVariables: IAAM_Account
 ## SavedVariablesPerCharacter: IAAM_Character
 ## Author: NukiWolf2

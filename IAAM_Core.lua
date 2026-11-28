@@ -1,4 +1,4 @@
-local _, IAAM = ...
+local AddonName, IAAM = ...
 
 _G.IAAM = IAAM
 
@@ -8,7 +8,8 @@ _G.IAAM = IAAM
 --             Variables
 --
 IAAM.CORE    = {}
-IAAM.VERSION = "2.3.0"
+-- The version is read from the TOC file, so it's only maintained there
+IAAM.VERSION = C_AddOns.GetAddOnMetadata(AddonName, "Version") or "unknown"
 
 --
 -- Labels shown in the key bindings menu. The game looks them up as

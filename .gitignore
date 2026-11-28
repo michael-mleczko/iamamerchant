@@ -1,0 +1,3 @@
+# Release zips built by CreateRelease.py or the BigWigs packager
+*.zip
+.release/
