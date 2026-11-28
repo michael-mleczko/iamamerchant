@@ -91,12 +91,13 @@ end
 --
 -- Returns the peers sorted for display: reachable players with the
 -- most items first, then players without an answer yet, then players
--- that didn't answer. Only players in the channel or reachable ones.
+-- that didn't answer. Only players in the channel; as long as the
+-- channel member list hasn't been read yet, also reachable players.
 --
 function IAAM.NET.GetSortedPeers()
     local List = {}
     for _, Peer in pairs(IAAM.NET.Peers) do
-        if Peer.InChannel or Peer.Reachable then
+        if Peer.InChannel or (Peer.Reachable and IAAM.NET.RosterReadTime == nil) then
             table.insert(List, Peer)
         end
     end
@@ -209,9 +210,16 @@ function IAAM.NET.ReadRoster(DisplayIndex)
             IAAM.NET.GetPeer(Name).InChannel = true
         end
     end
+    --
+    -- Players who left the channel went offline or removed the addon:
+    -- forget what is known about them until they show up again.
+    --
     for Name, Peer in pairs(IAAM.NET.Peers) do
         if not Seen[Name] then
             Peer.InChannel = false
+            Peer.Reachable = nil
+            Peer.Pending = false
+            Peer.NumItems = nil
         end
     end
     if IAAM.NET.AutoPing then
@@ -296,6 +304,7 @@ function IAAM.NET.OnHello(Sender, Parts)
     local Peer = IAAM.NET.GetPeer(Sender)
     Peer.Reachable = true
     Peer.Pending = false
+    Peer.InChannel = true   -- Every client is in the channel; corrected by the next member list
     Peer.Protocol = tonumber(Parts[2])
     Peer.Version = Parts[3]
     Peer.NumItems = tonumber(Parts[4])
