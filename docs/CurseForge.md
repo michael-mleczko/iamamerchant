@@ -5,6 +5,8 @@ This file isn't part of the addon. Copy the parts below into CurseForge:
 - **Summary** (Project settings → "Summary"; short text shown in search results)
 - **Description** (Project settings → "Description")
 
+The changelog for each file upload is in `CHANGELOG.md`.
+
 ---
 
 ## Summary
@@ -59,13 +61,6 @@ If you have trouble finding other merchants, please add the report of **/iaam di
 
 ---
 
-## Changelog for the upload of v3.0.0-alpha.1
+## Changelog for the upload
 
-First alpha for WoW Forever:
-
-- Ported to WoW Forever (1.60.1). Only WoW Forever is supported.
-- New communication between addon users; not compatible with version 2.
-- New, compact merchant tracker with search and refresh.
-- Shop names (up to 64 characters).
-- Communication test with /iaam diag.
-- Many bug fixes.
+Use the text of `CHANGELOG.md` in the repository (the automatic upload does that by itself).

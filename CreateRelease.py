@@ -6,7 +6,7 @@ Builds the release zip for manual uploads, e.g. to CurseForge:
 Reads the version from "## Version:" in IAmAMerchant.toc and checks that
 the title contains it. The zip contains the TOC file, every file the TOC
 file lists, the Lua files the XML files load with <Script file="...">,
-Bindings.xml and README.md, inside an "IAmAMerchant" folder.
+Bindings.xml, README.md and CHANGELOG.md, inside an "IAmAMerchant" folder.
 
 For automatic uploads with a Git tag, see .github/workflows/release.yml.
 """
@@ -15,7 +15,7 @@ import sys
 import zipfile
 
 TOC_FILE = "IAmAMerchant.toc"
-EXTRA_FILES = ["Bindings.xml", "README.md"]
+EXTRA_FILES = ["Bindings.xml", "README.md", "CHANGELOG.md"]
 
 version = None
 files = []

@@ -1,0 +1,12 @@
+# Settings for the BigWigs packager, see .github/workflows/release.yml
+package-as: IAmAMerchant
+
+# Release notes shown on CurseForge for the uploaded file
+manual-changelog:
+  filename: CHANGELOG.md
+  markup-type: markdown
+
+# Files in the repository that aren't part of the addon
+ignore:
+  - CreateRelease.py
+  - docs
