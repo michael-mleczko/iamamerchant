@@ -5,6 +5,7 @@
 ## SavedVariables: IAAM_Account
 ## SavedVariablesPerCharacter: IAAM_Character
 ## Author: NukiWolf2
+## X-Curse-Project-ID: 899516
 
 ChatThrottleLib.lua
 IAAM_Debug.lua
