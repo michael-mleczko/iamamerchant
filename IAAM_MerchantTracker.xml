@@ -9,7 +9,8 @@
 		group loot history window (DefaultPanelFlatTemplate):
 
 		  [ Search names            ] [Refresh]
-		  | Bob Builder        30 items
+		  | Bob's Blacksmith   30 items
+		  | Bob Builder
 		  | Anna Smith          3 items
 		  Not reachable
 		  | Cain Dogfang      no connection
@@ -39,10 +40,13 @@
 						<Anchor point="RIGHT" x="-6"/>
 					</Anchors>
 				</FontString>
-				<FontString parentKey="LeftLabel" inherits="GameFontHighlightSmall" wordwrap="false" justifyH="LEFT">
+				<!-- Shop name (or character name); anchors are set in IAAM_MT_RowMixin:Init -->
+				<FontString parentKey="LeftLabel" inherits="GameFontHighlightSmall" wordwrap="false" justifyH="LEFT"/>
+				<!-- Character name below the shop name -->
+				<FontString parentKey="SubLabel" inherits="GameFontDisableSmall" wordwrap="false" justifyH="LEFT">
 					<Anchors>
-						<Anchor point="LEFT" x="10"/>
-						<Anchor point="RIGHT" relativeKey="$parent.RightLabel" relativePoint="LEFT" x="-6"/>
+						<Anchor point="TOPLEFT" relativeKey="$parent.LeftLabel" relativePoint="BOTTOMLEFT" y="-2"/>
+						<Anchor point="TOPRIGHT" relativeKey="$parent.LeftLabel" relativePoint="BOTTOMRIGHT" y="-2"/>
 					</Anchors>
 				</FontString>
 			</Layer>

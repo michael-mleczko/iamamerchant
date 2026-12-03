@@ -14,6 +14,9 @@ local _, IAAM = ...
 --  * Below a header, all other addon users, greyed out: still being
 --    checked, or without connection (usually another internal realm).
 --
+--  In debug mode (/iaam debug on), this character is listed too,
+--  marked with "(you)", to test the communication alone.
+--
 --  While the window is shown, players are asked again every minute
 --  (see IAAM.NET.Refresh for the intervals).
 --
@@ -23,6 +26,10 @@ IAAM_MT_Mixin = {}
 IAAM_MT_Mixin.REFRESH_INTERVAL = 60    -- Seconds between automatic refreshes
 IAAM_MT_Mixin.REFRESH_COOLDOWN = 10    -- Seconds the refresh button stays disabled
 
+IAAM_MT_Mixin.ROW_HEIGHT          = 20
+IAAM_MT_Mixin.ROW_HEIGHT_TWO_LINES = 32   -- Shop name and character name
+IAAM_MT_Mixin.RIGHT_LABEL_WIDTH   = 74   -- Space kept free for "30 items" / "no connection"
+
 IAAM_MT_Mixin.COLOR_MERCHANT = { 0.2, 0.8, 0.3 }
 IAAM_MT_Mixin.COLOR_OTHER    = { 0.4, 0.4, 0.4 }
 
@@ -31,7 +38,7 @@ function IAAM_MT_Mixin:OnLoad()
     --
     -- Search box: filter the list by name
     --
-    self.SearchBox.Instructions:SetText("Search names")
+    self.SearchBox.Instructions:SetText("Search")
     self.SearchBox:HookScript("OnTextChanged", function()
         self:UpdateList()
     end)
@@ -70,6 +77,9 @@ function IAAM_MT_Mixin:OnLoad()
     local View = CreateScrollBoxListLinearView(0, 0, 0, 0, 1)
     View:SetElementInitializer("IAAM_MT_RowTemplate", function(Row, Data)
         Row:Init(Data)
+    end)
+    View:SetElementExtentCalculator(function(_, Data)
+        return Data.ShopName and self.ROW_HEIGHT_TWO_LINES or self.ROW_HEIGHT
     end)
     ScrollUtil.InitScrollBoxListWithScrollBar(self.ScrollBox, self.ScrollBar, View)
     --
@@ -115,7 +125,8 @@ function IAAM_MT_Mixin:UpdateList()
     local Search = string.lower(self.SearchBox:GetText() or "")
     local Merchants, Others, WithoutItems = {}, {}, 0
     for _, Peer in ipairs(IAAM.NET.GetSortedPeers()) do
-        if Search == "" or string.find(string.lower(Peer.Name), Search, 1, true) then
+        if Search == "" or string.find(string.lower(Peer.Name), Search, 1, true)
+                or (Peer.ShopName and string.find(string.lower(Peer.ShopName), Search, 1, true)) then
             if Peer.Reachable == true then
                 if IAAM_Character.ShowAll == true or (Peer.NumItems or 0) > 0 then
                     table.insert(Merchants, Peer)
@@ -132,13 +143,13 @@ function IAAM_MT_Mixin:UpdateList()
     local Index = 0
     for _, Peer in ipairs(Merchants) do
         Index = Index + 1
-        DataProvider:Insert({ Type = "Merchant", Name = Peer.Name, NumItems = Peer.NumItems or 0, Index = Index })
+        DataProvider:Insert({ Type = "Merchant", Name = Peer.Name, ShopName = Peer.ShopName, NumItems = Peer.NumItems or 0, Index = Index, IsSelf = IAAM.NET.IsSelf(Peer.Name) })
     end
     if #Others > 0 then
         DataProvider:Insert({ Type = "Header", Name = "Not reachable" })
         for _, Peer in ipairs(Others) do
             Index = Index + 1
-            DataProvider:Insert({ Type = "Other", Name = Peer.Name, Checking = Peer.Reachable == nil, Index = Index })
+            DataProvider:Insert({ Type = "Other", Name = Peer.Name, ShopName = Peer.ShopName, Checking = Peer.Reachable == nil, Index = Index, IsSelf = IAAM.NET.IsSelf(Peer.Name) })
         end
     end
     self.ScrollBox:SetDataProvider(DataProvider, ScrollBoxConstants.RetainScrollPosition)
@@ -178,17 +189,32 @@ function IAAM_MT_RowMixin:Init(Data)
     self.Stripe:SetShown(not IsHeader)
     self.StatusBar:SetShown(not IsHeader)
     self:SetEnabled(not IsHeader)
-    self.LeftLabel:SetText(Data.Name)
+    --
+    -- First line: shop name if set, otherwise the character name.
+    -- Second line: the character name, if there is a shop name.
+    --
+    local CharacterName = Data.IsSelf and (Data.Name.." (you)") or Data.Name
+    self.LeftLabel:SetText(Data.ShopName or CharacterName)
+    self.SubLabel:SetText(Data.ShopName and CharacterName or "")
+    self.SubLabel:SetShown(Data.ShopName ~= nil)
+    self.LeftLabel:ClearAllPoints()
 
     if IsHeader then
         self.LeftLabel:SetFontObject(GameFontNormalSmall)
         self.LeftLabel:SetPoint("LEFT", 4, -2)
+        self.LeftLabel:SetPoint("RIGHT", -6, -2)
         self.RightLabel:SetText("")
         return
     end
 
     self.LeftLabel:SetFontObject(GameFontHighlightSmall)
-    self.LeftLabel:SetPoint("LEFT", 10, 0)
+    if Data.ShopName then
+        self.LeftLabel:SetPoint("TOPLEFT", 10, -4)
+        self.LeftLabel:SetPoint("TOPRIGHT", -IAAM_MT_Mixin.RIGHT_LABEL_WIDTH, -4)
+    else
+        self.LeftLabel:SetPoint("LEFT", 10, 0)
+        self.LeftLabel:SetPoint("RIGHT", -IAAM_MT_Mixin.RIGHT_LABEL_WIDTH, 0)
+    end
     self.Stripe:SetAtlas(Data.Index % 2 == 1 and "auctionhouse-rowstripe-1" or "auctionhouse-rowstripe-2")
     if Data.Type == "Merchant" then
         self.StatusBar:SetColorTexture(unpack(IAAM_MT_Mixin.COLOR_MERCHANT))
@@ -212,7 +238,13 @@ end
 function IAAM_MT_RowMixin:OnEnter()
     local Data = self.Data
     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-    GameTooltip_SetTitle(GameTooltip, Data.Name)
+    GameTooltip_SetTitle(GameTooltip, Data.ShopName or Data.Name)
+    if Data.ShopName then
+        GameTooltip_AddHighlightLine(GameTooltip, Data.Name)
+    end
+    if Data.IsSelf then
+        GameTooltip_AddDisabledLine(GameTooltip, "This is you, listed because debug mode is on.", true)
+    end
     if Data.Type == "Merchant" then
         GameTooltip_AddNormalLine(GameTooltip, "Click to see the items for sale.", true)
         SetCursor("BUY_CURSOR")

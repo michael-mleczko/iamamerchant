@@ -1,0 +1,38 @@
+# Builds the addon zip and uploads it when a version tag is pushed, e.g.:
+#
+#   git tag -a v3.0.0-alpha.1 -m "IAmAMerchant v3.0.0-alpha.1"
+#   git push origin v3.0.0-alpha.1
+#
+# Uses the BigWigs packager (https://github.com/BigWigsMods/packager):
+# - The release type follows the tag: tags with "alpha" become alpha files,
+#   tags with "beta" beta files, all others release files.
+# - The game version (WoW Forever 1.60.1) comes from "## Interface: 16001"
+#   in the TOC file.
+# - Uploads to CurseForge if the TOC file has "## X-Curse-Project-ID" and the
+#   repository secret CF_API_TOKEN is set; otherwise the zip is only attached
+#   to a GitHub release.
+# - Files left out of the zip are listed in .pkgmeta.
+
+name: Package and release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # to create the GitHub release
+    env:
+      CF_API_TOKEN: ${{ secrets.CF_API_TOKEN }}
+      GH_API_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    steps:
+      - name: Check out the repository with all tags
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Package and upload
+        uses: BigWigsMods/packager@v2

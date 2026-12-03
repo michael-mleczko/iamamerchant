@@ -27,10 +27,30 @@ IAAM.VW.AddItemPopup.Link = nil
 --
 --             IAAM.VW.IsOwnShop()
 --
---  True if the window shows the items of this character
+--  True if the window shows the items of this character, to edit them.
+--  In debug mode, the own shop can also be opened over the network
+--  from the merchant tracker (IAAM_VW.Received is true then); it is
+--  shown like another player's shop.
 --
 function IAAM.VW.IsOwnShop()
-    return IAAM_VW.Name ~= nil and IAAM_VW.Name == IAAM.CORE.GetName("player")
+    return IAAM_VW.Name ~= nil and IAAM_VW.Name == IAAM.CORE.GetName("player") and not IAAM_VW.Received
+end
+
+--============================================================
+--
+--             IAAM.VW.GetTitle()
+--
+--  The shop name of a merchant if set, otherwise the character name
+--
+function IAAM.VW.GetTitle(Name)
+    local ShopName
+    if Name == IAAM.CORE.GetName("player") then
+        ShopName = IAAM.CORE.GetShopName()
+    else
+        local Peer = IAAM.NET.Peers[Name]
+        ShopName = Peer and Peer.ShopName
+    end
+    return ShopName or Name
 end
 
 --============================================================
@@ -99,7 +119,7 @@ end
 function IAAM.VW.ItemButton.OnClick(self, button, down)
     IAAM.DEBUG.Print(false, "IAAM.VW.ItemButton.OnClick()")
     if button == "RightButton" then
-        if IAAM_VW.Name == IAAM.CORE.GetName("player") then
+        if IAAM.VW.IsOwnShop() then
             --
             -- Remove item from your list
             --
@@ -255,6 +275,10 @@ function IAAM.VW.OnLoad(self)
         end
     end)
     IAAM_VW.NextPageButton:SetScript("OnClick", IAAM.VW.NextPageButton.OnClick)
+    IAAM_VW.ShopNameButton:SetText("Shop name")
+    IAAM_VW.ShopNameButton:SetScript("OnClick", function()
+        StaticPopup_Show("IAAM.ShopNamePopup")
+    end)
     IAAM_VW.PrevPageButton:SetScript("OnClick", IAAM.VW.PrevPageButton.OnClick)
 end
 
@@ -280,7 +304,12 @@ function IAAM.VW.OnShow(self)
     if Name == nil then
         self:Hide()
     else
-        IAAM_VW:SetTitle(Name)
+        local Title = IAAM.VW.GetTitle(Name)
+        if IAAM_VW.Received and Name == IAAM.CORE.GetName("player") then
+            Title = Title.." (received)"
+        end
+        IAAM_VW:SetTitle(Title)
+        IAAM_VW.ShopNameButton:SetShown(IAAM.VW.IsOwnShop())
         if Name == IAAM.CORE.GetName("player") then
             SetPortraitTexture(IAAM_VWPortrait, "player")
         else
@@ -367,6 +396,7 @@ function IAAM.VW.Open(Name)
             IAAM.CORE.AddItem(IAAM.Merchant.ItemsForSale, Item.Link, Item.StackSize, Item.Price, Item.Quantity)
         end
         IAAM_VW.Name = Name
+        IAAM_VW.Received = true
         IAAM_VW.Page = 1
         IAAM_VW:Show()
         IAAM.VW.Update()
@@ -389,6 +419,7 @@ function IAAM.VW.Toggle(Name)
         IAAM_VW:Hide()
         IAAM.CORE.UpdateList()
         IAAM_VW.Name = Name
+        IAAM_VW.Received = false
         IAAM_VW:Show()
     end
 end
@@ -441,6 +472,38 @@ function IAAM.VW.Update()
         end
     end
 end
+
+--
+-- Popup to enter the shop name (/iaam name, or the button in the own
+-- vendor window). An empty name removes it.
+--
+StaticPopupDialogs["IAAM.ShopNamePopup"] = {
+    text         = "Name of your shop (up to 64 characters).\nOther players see it above your character name. Leave it empty to remove it.",
+    button1      = ACCEPT,
+    button2      = CANCEL,
+    hasEditBox   = true,
+    OnShow = function(Dialog)
+        local EditBox = Dialog:GetEditBox()
+        EditBox:SetMaxLetters(IAAM.CORE.MAX_SHOP_NAME_LETTERS)
+        EditBox:SetMaxBytes(IAAM.CORE.MAX_SHOP_NAME_BYTES + 1)
+        EditBox:SetText(IAAM.CORE.GetShopName() or "")
+        EditBox:HighlightText()
+        EditBox:SetFocus()
+    end,
+    OnAccept = function(Dialog)
+        IAAM.CORE.SetShopName(Dialog:GetEditBox():GetText())
+    end,
+    EditBoxOnEnterPressed = function(EditBox)
+        IAAM.CORE.SetShopName(EditBox:GetText())
+        StaticPopup_Hide("IAAM.ShopNamePopup")
+    end,
+    EditBoxOnEscapePressed = function()
+        StaticPopup_Hide("IAAM.ShopNamePopup")
+    end,
+    timeout      = 0,
+    whileDead    = true,
+    hideOnEscape = true,
+}
 
 StaticPopupDialogs["IAAM.VW.AddItemPopup"] = {
     text           = "Specify the stack size and stack price:",

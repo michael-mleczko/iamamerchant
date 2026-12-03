@@ -23,10 +23,20 @@ local _, IAAM = ...
 --
 --  Messages (prefix IAAM.NET.PREFIX, fields separated by ";"):
 --
---    HELLO;<protocol>;<addon version>;<item count>     -> HELLOACK;<same fields>
---    HELLOACK;<protocol>;<addon version>;<item count>
+--    HELLO;<protocol>;<addon version>;<item count>;<shop name>   -> HELLOACK;<same fields>
+--    HELLOACK;<protocol>;<addon version>;<item count>;<shop name>
+--
+--  HELLO and HELLOACK contain the shop name the player entered, so they
+--  are sent with SendAddonMessageLogged, as Blizzard asks for text
+--  written by players. The shop name is the last field and may be empty.
 --    GETLIST;<request id>                              -> LIST;<request id>;<index>;<total>;<data>
 --    LIST;<request id>;<index>;<total>;<data>
+--
+--  Debug mode (/iaam debug on, see IAAM.DEBUG.SetEnabled): this
+--  character is a peer like any other. It is listed in the merchant
+--  tracker, and all messages to it really go through the game as
+--  whispers to itself. Without debug mode, messages from this character
+--  are ignored.
 --
 
 IAAM.NET = {}
@@ -61,12 +71,64 @@ function IAAM.NET.Split(Text)
 end
 
 function IAAM.NET.Send(Target, Priority, ...)
+    return IAAM.NET.SendMessage(Target, Priority, false, table.concat({...}, IAAM.NET.SEPARATOR))
+end
+
+--
+-- Logged messages contain text written by players (the shop name)
+--
+function IAAM.NET.SendMessage(Target, Priority, Logged, Message)
     if C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then
+        IAAM.DEBUG.Print(false, "NET: can't send to "..Target.." (chat lockdown)")
         return false
     end
-    local Message = table.concat({...}, IAAM.NET.SEPARATOR)
-    ChatThrottleLib:SendAddonMessage(Priority, IAAM.NET.PREFIX, Message, "WHISPER", Target)
+    IAAM.NET.LogMessage("->", Target, Message, Logged)
+    if Logged then
+        ChatThrottleLib:SendAddonMessageLogged(Priority, IAAM.NET.PREFIX, Message, "WHISPER", Target)
+    else
+        ChatThrottleLib:SendAddonMessage(Priority, IAAM.NET.PREFIX, Message, "WHISPER", Target)
+    end
     return true
+end
+
+--
+-- Debug output of a sent ("->") or received ("<-") message. Item list
+-- data is shortened to its size.
+--
+function IAAM.NET.LogMessage(Direction, Name, Message, Logged)
+    if not IAAM.DEBUG.Enabled then
+        return
+    end
+    local Text = Message
+    if string.sub(Message, 1, 5) == "LIST;" then
+        local Parts = IAAM.NET.Split(Message)
+        Text = table.concat({ Parts[1], Parts[2] or "", Parts[3] or "", Parts[4] or "" }, IAAM.NET.SEPARATOR)
+            .." ("..#(Parts[5] or "").." bytes)"
+    end
+    IAAM.DEBUG.Print(true, "NET "..Direction.." "..Name..(Logged and " [logged]: " or ": ")..Text)
+end
+
+function IAAM.NET.IsSelf(Name)
+    return Name == IAAM.CORE.GetName("player")
+end
+
+--
+-- Called by IAAM.DEBUG.SetEnabled. In debug mode, this character is
+-- added to the peers and asked at once; without, it is removed.
+--
+function IAAM.NET.OnDebugChanged()
+    local Me = IAAM.CORE.GetName("player")
+    if IAAM.DEBUG.Enabled then
+        local Peer = IAAM.NET.GetPeer(Me)
+        Peer.InChannel = true
+        if not Peer.Pending then
+            IAAM.NET.Ping(Peer)
+        end
+    else
+        IAAM.NET.Peers[Me] = nil
+        IAAM.NET.Pinged[Me] = nil
+    end
+    IAAM.NET.NotifyChanged()
 end
 
 function IAAM.NET.GetPeer(Name)
@@ -91,12 +153,13 @@ end
 --
 -- Returns the peers sorted for display: reachable players with the
 -- most items first, then players without an answer yet, then players
--- that didn't answer. Only players in the channel or reachable ones.
+-- that didn't answer. Only players in the channel; as long as the
+-- channel member list hasn't been read yet, also reachable players.
 --
 function IAAM.NET.GetSortedPeers()
     local List = {}
     for _, Peer in pairs(IAAM.NET.Peers) do
-        if Peer.InChannel or Peer.Reachable then
+        if Peer.InChannel or (Peer.Reachable and IAAM.NET.RosterReadTime == nil) then
             table.insert(List, Peer)
         end
     end
@@ -209,9 +272,24 @@ function IAAM.NET.ReadRoster(DisplayIndex)
             IAAM.NET.GetPeer(Name).InChannel = true
         end
     end
+    --
+    -- Debug mode: this character is a peer, even if the channel member
+    -- list doesn't contain it
+    --
+    if IAAM.DEBUG.Enabled then
+        Seen[Me] = true
+        IAAM.NET.GetPeer(Me).InChannel = true
+    end
+    --
+    -- Players who left the channel went offline or removed the addon:
+    -- forget what is known about them until they show up again.
+    --
     for Name, Peer in pairs(IAAM.NET.Peers) do
         if not Seen[Name] then
             Peer.InChannel = false
+            Peer.Reachable = nil
+            Peer.Pending = false
+            Peer.NumItems = nil
         end
     end
     if IAAM.NET.AutoPing then
@@ -232,6 +310,9 @@ end
 --
 function IAAM.NET.Refresh(Force)
     IAAM.NET.ForcePing = Force or IAAM.NET.ForcePing
+    if IAAM.DEBUG.Enabled then
+        IAAM.NET.GetPeer(IAAM.CORE.GetName("player")).InChannel = true
+    end
     local RequestTime = GetTime()
     IAAM.NET.RosterRequestTime = RequestTime
     if IAAM.NET.RequestRoster() then
@@ -288,17 +369,32 @@ function IAAM.NET.Ping(Peer)
 end
 
 function IAAM.NET.SendHello(Target, Command)
-    return IAAM.NET.Send(Target, "NORMAL", Command, tostring(IAAM.NET.PROTOCOL),
-        tostring(IAAM.VERSION), tostring(IAAM.NET.GetOwnNumItems()))
+    local Message = table.concat({ Command, tostring(IAAM.NET.PROTOCOL), tostring(IAAM.VERSION),
+        tostring(IAAM.NET.GetOwnNumItems()), IAAM.CORE.GetShopName() or "" }, IAAM.NET.SEPARATOR)
+    return IAAM.NET.SendMessage(Target, "NORMAL", true, Message)
+end
+
+--
+-- Tells all reachable players about a changed shop name
+--
+function IAAM.NET.AnnounceShopName()
+    for Name, Peer in pairs(IAAM.NET.Peers) do
+        if Peer.Reachable then
+            IAAM.NET.SendHello(Name, "HELLOACK")
+        end
+    end
 end
 
 function IAAM.NET.OnHello(Sender, Parts)
     local Peer = IAAM.NET.GetPeer(Sender)
     Peer.Reachable = true
     Peer.Pending = false
+    Peer.InChannel = true   -- Every client is in the channel; corrected by the next member list
     Peer.Protocol = tonumber(Parts[2])
     Peer.Version = Parts[3]
     Peer.NumItems = tonumber(Parts[4])
+    -- The shop name is the rest of the message, even if it contains ";"
+    Peer.ShopName = IAAM.CORE.CleanShopName(table.concat(Parts, IAAM.NET.SEPARATOR, 5))
     Peer.LastAnswer = GetTime()
     if Parts[1] == "HELLO" then
         IAAM.NET.SendHello(Sender, "HELLOACK")
@@ -451,10 +547,15 @@ end
 --             Events and chat filters
 --
 
-function IAAM.NET.OnAddonMessage(Prefix, Text, Channel, Sender)
+function IAAM.NET.OnAddonMessage(Logged, Prefix, Text, Channel, Sender)
     if Prefix ~= IAAM.NET.PREFIX or Channel ~= "WHISPER" or Sender == nil then
         return
     end
+    -- Messages from this character only count in debug mode
+    if IAAM.NET.IsSelf(Sender) and not IAAM.DEBUG.Enabled then
+        return
+    end
+    IAAM.NET.LogMessage("<-", Sender, Text, Logged)
     local Parts = IAAM.NET.Split(Text)
     local Command = Parts[1]
     if Command == "HELLO" or Command == "HELLOACK" then
@@ -497,6 +598,32 @@ function IAAM.NET.FilterChannelNotice(_, _, ...)
     return ChannelBaseName == IAAM.NET.CHANNEL_NAME or ChannelBaseName == IAAM.NET.OLD_CHANNEL_NAME
 end
 
+--
+-- When the game rejoins a password protected channel at login (e.g. from
+-- the saved chat settings), it doesn't send the password, and the
+-- server asks for it with CHANNEL_PASSWORD_REQUEST. Blizzard then shows
+-- a password popup. For the addon's channels, hide that popup; rejoin
+-- the v3 channel with its password and leave the version 2 channel out.
+--
+function IAAM.NET.OnPasswordRequest(ChannelName)
+    if type(ChannelName) ~= "string" then
+        return
+    end
+    local LowerName = string.lower(ChannelName)
+    local IsOwnChannel = LowerName == string.lower(IAAM.NET.CHANNEL_NAME)
+    local IsOldChannel = LowerName == string.lower(IAAM.NET.OLD_CHANNEL_NAME)
+    if not IsOwnChannel and not IsOldChannel then
+        return
+    end
+    -- Blizzard's popup is shown for the same event, possibly after this
+    C_Timer.After(0, function()
+        StaticPopup_Hide("CHAT_CHANNEL_PASSWORD", ChannelName)
+    end)
+    if IsOwnChannel then
+        JoinPermanentChannel(IAAM.NET.CHANNEL_NAME, IAAM.NET.CHANNEL_PASSWORD)
+    end
+end
+
 function IAAM.NET.Init()
     C_ChatInfo.RegisterAddonMessagePrefix(IAAM.NET.PREFIX)
     if ChatFrameUtil and ChatFrameUtil.AddMessageEventFilter then
@@ -505,12 +632,16 @@ function IAAM.NET.Init()
     end
     IAAM.NET.Frame = CreateFrame("Frame")
     IAAM.NET.Frame:RegisterEvent("CHAT_MSG_ADDON")
+    IAAM.NET.Frame:RegisterEvent("CHAT_MSG_ADDON_LOGGED")
     IAAM.NET.Frame:RegisterEvent("CHANNEL_ROSTER_UPDATE")
+    IAAM.NET.Frame:RegisterEvent("CHANNEL_PASSWORD_REQUEST")
     IAAM.NET.Frame:SetScript("OnEvent", function(self, Event, ...)
-        if Event == "CHAT_MSG_ADDON" then
-            IAAM.NET.OnAddonMessage(...)
+        if Event == "CHAT_MSG_ADDON" or Event == "CHAT_MSG_ADDON_LOGGED" then
+            IAAM.NET.OnAddonMessage(Event == "CHAT_MSG_ADDON_LOGGED", ...)
         elseif Event == "CHANNEL_ROSTER_UPDATE" then
             IAAM.NET.ReadRoster(...)
+        elseif Event == "CHANNEL_PASSWORD_REQUEST" then
+            IAAM.NET.OnPasswordRequest(...)
         end
     end)
     IAAM.NET.JoinChannel()
