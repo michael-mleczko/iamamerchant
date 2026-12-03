@@ -47,6 +47,7 @@ Merchants can be found with the merchant tracker, which lists the other players 
 - `/iaam name [<name>]` – set the name of your shop; without a name, a window opens
 - `/iaam toggleshowall` – also list merchants without items
 - `/iaam diag`, `/iaam diag <player name>`, `/iaam diag show` – communication test, e.g. for bug reports
+- `/iaam debug on` / `/iaam debug off` – debug mode: lists your own character in the merchant tracker (marked "(you)"), so you can test the whole communication alone, and prints every addon message sent and received in the chat. Clicking your own entry opens your shop as other players receive it. Stays on after `/reload` until you turn it off.
 
 ## Bug reports
 If any bugs were found, please report them with a detailed description on how to reproduce the bug.
@@ -71,6 +72,7 @@ For problems with finding other merchants, the report of `/iaam diag` helps a lo
   - Shop names: give your shop a name of up to 64 characters.
   - Item icons and names show up right away when opening another player's shop.
   - Communication test with "/iaam diag".
+  - Debug mode with "/iaam debug on|off" to test the communication with yourself.
   - Many bug fixes.
 - v2.3.0
   - Updated client version.

@@ -27,10 +27,13 @@ IAAM.VW.AddItemPopup.Link = nil
 --
 --             IAAM.VW.IsOwnShop()
 --
---  True if the window shows the items of this character
+--  True if the window shows the items of this character, to edit them.
+--  In debug mode, the own shop can also be opened over the network
+--  from the merchant tracker (IAAM_VW.Received is true then); it is
+--  shown like another player's shop.
 --
 function IAAM.VW.IsOwnShop()
-    return IAAM_VW.Name ~= nil and IAAM_VW.Name == IAAM.CORE.GetName("player")
+    return IAAM_VW.Name ~= nil and IAAM_VW.Name == IAAM.CORE.GetName("player") and not IAAM_VW.Received
 end
 
 --============================================================
@@ -116,7 +119,7 @@ end
 function IAAM.VW.ItemButton.OnClick(self, button, down)
     IAAM.DEBUG.Print(false, "IAAM.VW.ItemButton.OnClick()")
     if button == "RightButton" then
-        if IAAM_VW.Name == IAAM.CORE.GetName("player") then
+        if IAAM.VW.IsOwnShop() then
             --
             -- Remove item from your list
             --
@@ -301,7 +304,11 @@ function IAAM.VW.OnShow(self)
     if Name == nil then
         self:Hide()
     else
-        IAAM_VW:SetTitle(IAAM.VW.GetTitle(Name))
+        local Title = IAAM.VW.GetTitle(Name)
+        if IAAM_VW.Received and Name == IAAM.CORE.GetName("player") then
+            Title = Title.." (received)"
+        end
+        IAAM_VW:SetTitle(Title)
         IAAM_VW.ShopNameButton:SetShown(IAAM.VW.IsOwnShop())
         if Name == IAAM.CORE.GetName("player") then
             SetPortraitTexture(IAAM_VWPortrait, "player")
@@ -389,6 +396,7 @@ function IAAM.VW.Open(Name)
             IAAM.CORE.AddItem(IAAM.Merchant.ItemsForSale, Item.Link, Item.StackSize, Item.Price, Item.Quantity)
         end
         IAAM_VW.Name = Name
+        IAAM_VW.Received = true
         IAAM_VW.Page = 1
         IAAM_VW:Show()
         IAAM.VW.Update()
@@ -411,6 +419,7 @@ function IAAM.VW.Toggle(Name)
         IAAM_VW:Hide()
         IAAM.CORE.UpdateList()
         IAAM_VW.Name = Name
+        IAAM_VW.Received = false
         IAAM_VW:Show()
     end
 end

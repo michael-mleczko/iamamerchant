@@ -32,6 +32,12 @@ local _, IAAM = ...
 --    GETLIST;<request id>                              -> LIST;<request id>;<index>;<total>;<data>
 --    LIST;<request id>;<index>;<total>;<data>
 --
+--  Debug mode (/iaam debug on, see IAAM.DEBUG.SetEnabled): this
+--  character is a peer like any other. It is listed in the merchant
+--  tracker, and all messages to it really go through the game as
+--  whispers to itself. Without debug mode, messages from this character
+--  are ignored.
+--
 
 IAAM.NET = {}
 
@@ -73,14 +79,56 @@ end
 --
 function IAAM.NET.SendMessage(Target, Priority, Logged, Message)
     if C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown() then
+        IAAM.DEBUG.Print(false, "NET: can't send to "..Target.." (chat lockdown)")
         return false
     end
+    IAAM.NET.LogMessage("->", Target, Message, Logged)
     if Logged then
         ChatThrottleLib:SendAddonMessageLogged(Priority, IAAM.NET.PREFIX, Message, "WHISPER", Target)
     else
         ChatThrottleLib:SendAddonMessage(Priority, IAAM.NET.PREFIX, Message, "WHISPER", Target)
     end
     return true
+end
+
+--
+-- Debug output of a sent ("->") or received ("<-") message. Item list
+-- data is shortened to its size.
+--
+function IAAM.NET.LogMessage(Direction, Name, Message, Logged)
+    if not IAAM.DEBUG.Enabled then
+        return
+    end
+    local Text = Message
+    if string.sub(Message, 1, 5) == "LIST;" then
+        local Parts = IAAM.NET.Split(Message)
+        Text = table.concat({ Parts[1], Parts[2] or "", Parts[3] or "", Parts[4] or "" }, IAAM.NET.SEPARATOR)
+            .." ("..#(Parts[5] or "").." bytes)"
+    end
+    IAAM.DEBUG.Print(true, "NET "..Direction.." "..Name..(Logged and " [logged]: " or ": ")..Text)
+end
+
+function IAAM.NET.IsSelf(Name)
+    return Name == IAAM.CORE.GetName("player")
+end
+
+--
+-- Called by IAAM.DEBUG.SetEnabled. In debug mode, this character is
+-- added to the peers and asked at once; without, it is removed.
+--
+function IAAM.NET.OnDebugChanged()
+    local Me = IAAM.CORE.GetName("player")
+    if IAAM.DEBUG.Enabled then
+        local Peer = IAAM.NET.GetPeer(Me)
+        Peer.InChannel = true
+        if not Peer.Pending then
+            IAAM.NET.Ping(Peer)
+        end
+    else
+        IAAM.NET.Peers[Me] = nil
+        IAAM.NET.Pinged[Me] = nil
+    end
+    IAAM.NET.NotifyChanged()
 end
 
 function IAAM.NET.GetPeer(Name)
@@ -225,6 +273,14 @@ function IAAM.NET.ReadRoster(DisplayIndex)
         end
     end
     --
+    -- Debug mode: this character is a peer, even if the channel member
+    -- list doesn't contain it
+    --
+    if IAAM.DEBUG.Enabled then
+        Seen[Me] = true
+        IAAM.NET.GetPeer(Me).InChannel = true
+    end
+    --
     -- Players who left the channel went offline or removed the addon:
     -- forget what is known about them until they show up again.
     --
@@ -254,6 +310,9 @@ end
 --
 function IAAM.NET.Refresh(Force)
     IAAM.NET.ForcePing = Force or IAAM.NET.ForcePing
+    if IAAM.DEBUG.Enabled then
+        IAAM.NET.GetPeer(IAAM.CORE.GetName("player")).InChannel = true
+    end
     local RequestTime = GetTime()
     IAAM.NET.RosterRequestTime = RequestTime
     if IAAM.NET.RequestRoster() then
@@ -488,10 +547,15 @@ end
 --             Events and chat filters
 --
 
-function IAAM.NET.OnAddonMessage(Prefix, Text, Channel, Sender)
+function IAAM.NET.OnAddonMessage(Logged, Prefix, Text, Channel, Sender)
     if Prefix ~= IAAM.NET.PREFIX or Channel ~= "WHISPER" or Sender == nil then
         return
     end
+    -- Messages from this character only count in debug mode
+    if IAAM.NET.IsSelf(Sender) and not IAAM.DEBUG.Enabled then
+        return
+    end
+    IAAM.NET.LogMessage("<-", Sender, Text, Logged)
     local Parts = IAAM.NET.Split(Text)
     local Command = Parts[1]
     if Command == "HELLO" or Command == "HELLOACK" then
@@ -573,7 +637,7 @@ function IAAM.NET.Init()
     IAAM.NET.Frame:RegisterEvent("CHANNEL_PASSWORD_REQUEST")
     IAAM.NET.Frame:SetScript("OnEvent", function(self, Event, ...)
         if Event == "CHAT_MSG_ADDON" or Event == "CHAT_MSG_ADDON_LOGGED" then
-            IAAM.NET.OnAddonMessage(...)
+            IAAM.NET.OnAddonMessage(Event == "CHAT_MSG_ADDON_LOGGED", ...)
         elseif Event == "CHANNEL_ROSTER_UPDATE" then
             IAAM.NET.ReadRoster(...)
         elseif Event == "CHANNEL_PASSWORD_REQUEST" then

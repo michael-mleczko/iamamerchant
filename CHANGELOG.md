@@ -8,4 +8,5 @@
 - Shop names: give your shop a name of up to 64 characters (`/iaam name` or the "Shop name" button).
 - Item icons and names show up right away when opening another player's shop.
 - Communication test with `/iaam diag`.
+- Debug mode with `/iaam debug on` and `/iaam debug off`: lists yourself in the merchant tracker to test the communication alone and logs all addon messages.
 - Many bug fixes.

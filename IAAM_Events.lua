@@ -74,6 +74,7 @@ function IAAM.EVENT.Handlers.VARIABLES_LOADED(event, ...)
     if type(IAAM_Account) ~= "table" then
         IAAM_Account = {}
     end
+    IAAM.DEBUG.Enabled = IAAM_Account.Debug == true
     IAAM.NET.Init()
     --
     -- Make frames close on ESC
@@ -81,6 +82,9 @@ function IAAM.EVENT.Handlers.VARIABLES_LOADED(event, ...)
     tinsert(UISpecialFrames, "IAAM_VW")
     tinsert(UISpecialFrames, "IAAM_MT")
     print("IAmAMerchant (v"..IAAM.VERSION..")")
+    if IAAM.DEBUG.Enabled then
+        print("IAmAMerchant: Debug mode is on. Turn it off with /iaam debug off.")
+    end
 end
 
 --

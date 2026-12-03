@@ -263,6 +263,7 @@ function IAAM.CORE.PrintCommands(index)
     print("/iaam diag - test communication with this character only")
     print("/iaam diag <name> - test communication with another player")
     print("/iaam diag show - show the last diagnosis report")
+    print("/iaam debug on|off - debug mode: list yourself in the merchant tracker to test the communication alone")
 end
 
 --============================================================

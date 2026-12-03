@@ -35,6 +35,13 @@ function IAAM.SLASH.HandleCommand(Message, EditBox)
         end
         return
     end
+    --
+    -- Debug mode: /iaam debug on|off
+    --
+    if Command and string.lower(Command) == "debug" then
+        IAAM.DEBUG.HandleCommand(Argument)
+        return
+    end
     if Command and string.lower(Command) == "diag" then
         if string.lower(Argument) == "show" then
             IAAM.DIAG.ShowLastReport()

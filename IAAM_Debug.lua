@@ -42,3 +42,36 @@ function IAAM.DEBUG.Print(Force, ...)
         print("IAAM >> ", ...)
     end
 end
+
+--============================================================
+--
+--             IAAM.DEBUG.SetEnabled()
+--
+--  Debug mode, switched with /iaam debug on|off and saved for the
+--  account, so it survives /reload:
+--
+--    * Debug messages are printed to the chat, including every addon
+--      message sent and received (see IAAM.NET.LogMessage).
+--    * This character takes part in the communication like any other
+--      player: it is listed in the merchant tracker, gets HELLO
+--      messages and can open its own shop over the network. This
+--      tests the whole communication with only one client.
+--
+function IAAM.DEBUG.SetEnabled(Enabled)
+    IAAM.DEBUG.Enabled = Enabled == true
+    IAAM_Account.Debug = IAAM.DEBUG.Enabled or nil
+    IAAM.NET.OnDebugChanged()
+end
+
+function IAAM.DEBUG.HandleCommand(Argument)
+    Argument = string.lower(Argument or "")
+    if Argument == "on" then
+        IAAM.DEBUG.SetEnabled(true)
+        print("IAmAMerchant: Debug mode on. Your character is now listed in the merchant tracker, so you can test the communication with yourself. Turn it off with /iaam debug off.")
+    elseif Argument == "off" then
+        IAAM.DEBUG.SetEnabled(false)
+        print("IAmAMerchant: Debug mode off.")
+    else
+        print("IAmAMerchant: Debug mode is "..(IAAM.DEBUG.Enabled and "on" or "off")..". Use /iaam debug on or /iaam debug off.")
+    end
+end

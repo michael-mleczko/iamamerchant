@@ -14,6 +14,9 @@ local _, IAAM = ...
 --  * Below a header, all other addon users, greyed out: still being
 --    checked, or without connection (usually another internal realm).
 --
+--  In debug mode (/iaam debug on), this character is listed too,
+--  marked with "(you)", to test the communication alone.
+--
 --  While the window is shown, players are asked again every minute
 --  (see IAAM.NET.Refresh for the intervals).
 --
@@ -140,13 +143,13 @@ function IAAM_MT_Mixin:UpdateList()
     local Index = 0
     for _, Peer in ipairs(Merchants) do
         Index = Index + 1
-        DataProvider:Insert({ Type = "Merchant", Name = Peer.Name, ShopName = Peer.ShopName, NumItems = Peer.NumItems or 0, Index = Index })
+        DataProvider:Insert({ Type = "Merchant", Name = Peer.Name, ShopName = Peer.ShopName, NumItems = Peer.NumItems or 0, Index = Index, IsSelf = IAAM.NET.IsSelf(Peer.Name) })
     end
     if #Others > 0 then
         DataProvider:Insert({ Type = "Header", Name = "Not reachable" })
         for _, Peer in ipairs(Others) do
             Index = Index + 1
-            DataProvider:Insert({ Type = "Other", Name = Peer.Name, ShopName = Peer.ShopName, Checking = Peer.Reachable == nil, Index = Index })
+            DataProvider:Insert({ Type = "Other", Name = Peer.Name, ShopName = Peer.ShopName, Checking = Peer.Reachable == nil, Index = Index, IsSelf = IAAM.NET.IsSelf(Peer.Name) })
         end
     end
     self.ScrollBox:SetDataProvider(DataProvider, ScrollBoxConstants.RetainScrollPosition)
@@ -190,8 +193,9 @@ function IAAM_MT_RowMixin:Init(Data)
     -- First line: shop name if set, otherwise the character name.
     -- Second line: the character name, if there is a shop name.
     --
-    self.LeftLabel:SetText(Data.ShopName or Data.Name)
-    self.SubLabel:SetText(Data.ShopName and Data.Name or "")
+    local CharacterName = Data.IsSelf and (Data.Name.." (you)") or Data.Name
+    self.LeftLabel:SetText(Data.ShopName or CharacterName)
+    self.SubLabel:SetText(Data.ShopName and CharacterName or "")
     self.SubLabel:SetShown(Data.ShopName ~= nil)
     self.LeftLabel:ClearAllPoints()
 
@@ -237,6 +241,9 @@ function IAAM_MT_RowMixin:OnEnter()
     GameTooltip_SetTitle(GameTooltip, Data.ShopName or Data.Name)
     if Data.ShopName then
         GameTooltip_AddHighlightLine(GameTooltip, Data.Name)
+    end
+    if Data.IsSelf then
+        GameTooltip_AddDisabledLine(GameTooltip, "This is you, listed because debug mode is on.", true)
     end
     if Data.Type == "Merchant" then
         GameTooltip_AddNormalLine(GameTooltip, "Click to see the items for sale.", true)
