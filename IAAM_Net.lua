@@ -350,7 +350,8 @@ function IAAM.NET.ReadRoster(DisplayIndex)
             Peer.NumItems = nil
         end
     end
-    if IAAM.NET.AutoPing then
+    if IAAM.NET.AutoPing or IAAM.NET.PingOnRoster then
+        IAAM.NET.PingOnRoster = false
         IAAM.NET.PingPeers(IAAM.NET.ForcePing)
         IAAM.NET.ForcePing = false
     end
@@ -373,16 +374,22 @@ function IAAM.NET.Refresh(Force)
     end
     local RequestTime = GetTime()
     IAAM.NET.RosterRequestTime = RequestTime
-    if IAAM.NET.RequestRoster() then
+    -- Reading the member list selects the channel in the game's Channels
+    -- window: don't change it while someone is looking at it
+    local ChannelWindowShown = ChannelFrame ~= nil and ChannelFrame:IsShown()
+    IAAM.NET.PingOnRoster = true
+    if not ChannelWindowShown and IAAM.NET.RequestRoster() then
         -- If the member list doesn't arrive, ask the players known so far
         C_Timer.After(3, function()
             if IAAM.NET.RosterRequestTime == RequestTime and (IAAM.NET.RosterReadTime or 0) < RequestTime then
+                IAAM.NET.PingOnRoster = false
                 IAAM.NET.PingPeers(IAAM.NET.ForcePing)
                 IAAM.NET.ForcePing = false
             end
         end)
     else
         -- Channel not listed (yet): ask the players known so far
+        IAAM.NET.PingOnRoster = false
         IAAM.NET.PingPeers(IAAM.NET.ForcePing)
         IAAM.NET.ForcePing = false
     end

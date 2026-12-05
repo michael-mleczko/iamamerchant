@@ -47,6 +47,13 @@ function IAAM.SLASH.HandleCommand(Message, EditBox)
         return
     end
     --
+    -- Nameplate icons: /iaam nameplates on|off
+    --
+    if Command and string.lower(Command) == "nameplates" then
+        IAAM.NP.HandleCommand(Argument)
+        return
+    end
+    --
     -- Debug mode: /iaam debug on|off
     --
     if Command and string.lower(Command) == "debug" then
