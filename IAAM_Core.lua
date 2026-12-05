@@ -143,9 +143,23 @@ end
 --  addon messages arrive from "First Surname". The game provides the
 --  separator as CHARACTERNAME_SURNAME_SEPARATOR (a space on Forever).
 --
+--
+-- Returns the name of a unit as "First Surname", the form in which
+-- addon messages name their sender. Returns nil if the unit has no name
+-- or the game keeps the name secret (names of other players can be
+-- restricted, e.g. in instances; see SecretWhenUnitNameIdentityRestricted
+-- of UnitName).
+--
 function IAAM.CORE.GetName(UnitID)
     local Name, Surname = UnitName(UnitID)
-    if Name == nil then
+    if IAAM.CORE.IsSecret(Name) or IAAM.CORE.IsSecret(Surname) then
+        return nil
+    end
+    return IAAM.CORE.JoinName(Name, Surname)
+end
+
+function IAAM.CORE.JoinName(Name, Surname)
+    if Name == nil or Name == "" then
         return nil
     end
     if Surname == nil or Surname == "" then
@@ -154,6 +168,13 @@ function IAAM.CORE.GetName(UnitID)
     local Separators = Constants and Constants.CharacterNameSeparatorConsts
     local Separator = type(Separators) == "table" and Separators.CHARACTERNAME_SURNAME_SEPARATOR or " "
     return Name..Separator..Surname
+end
+
+--
+-- Secret values can't be compared or used as table keys by addons
+--
+function IAAM.CORE.IsSecret(Value)
+    return issecretvalue ~= nil and Value ~= nil and issecretvalue(Value) == true
 end
 
 --============================================================

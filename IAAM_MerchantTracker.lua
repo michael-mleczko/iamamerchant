@@ -85,11 +85,11 @@ function IAAM_MT_Mixin:OnLoad()
     --
     -- Keep the list up to date while the window is shown
     --
-    IAAM.NET.OnPeersChanged = function()
+    IAAM.NET.AddListener(function()
         if self:IsShown() then
             self:UpdateList()
         end
-    end
+    end)
 end
 
 function IAAM_MT_Mixin:OnShow()
