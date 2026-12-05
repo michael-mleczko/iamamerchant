@@ -1,4 +1,4 @@
-# IAmAMerchant (v3.0.0-alpha.1) for WoW Forever
+# IAmAMerchant (v3.0.0-alpha.2) for WoW Forever
 
 > **⚠ Alpha version – still in development**
 >
@@ -19,7 +19,8 @@ The vendor window automatically shows the quantity of each item that was added t
 Merchants can be found with the merchant tracker, which lists the other players who use IAmAMerchant.
 
 ## Quick Guide
-- The default key bindings are Shift-Ctrl-F5 to open your vendor window to edit your items for sale and Shift-Ctrl-F6 to open the merchant tracker.
+- The default key bindings are Shift-Ctrl-F5 to open your vendor window to edit your items for sale, Shift-Ctrl-F6 to open the merchant tracker
+  and Shift-Ctrl-F7 to open the shop of your target.
 - Open your vendor window and drag and drop an item from your bag into the vendor window.
 - A dialogue window will open. Enter the stack size and the copper price per stack and press Enter or click on "Add Item".
   A price of 1234567 means 123 gold, 45 silver and 67 copper.
@@ -29,6 +30,10 @@ Merchants can be found with the merchant tracker, which lists the other players 
   Other players see it above your character name.
 - Open the merchant tracker to find other merchants. Click on a merchant to see their items for sale.
   The tracker refreshes itself every minute while it's open; the refresh button next to the search box asks all players again right away.
+- Players with items for sale have a small coin icon above their nameplate. It works with any nameplate addon.
+  Friendly player nameplates must be enabled in the game's options to see it. "/iaam nameplates off" turns the icons off.
+- Other ways to open a player's shop: target them and press Shift-Ctrl-F7, right-click them (their portrait or their name in the chat)
+  and choose "Show shop", or type "/iaam open <name>".
 - Get in contact with the player to buy items.
 - Type "/iaam" for a list of commands.
 
@@ -39,12 +44,15 @@ Merchants can be found with the merchant tracker, which lists the other players 
   You can always whisper them directly to trade.
 - Merchants without items are hidden in the merchant tracker. "/iaam toggleshowall" shows them as well.
 - Trial and veteran accounts can't send addon messages. They can browse other shops, but other players can't see theirs.
+- In instances, the game hides player names from addons, so nameplate icons and the "Show shop" menu entry don't appear there.
 
 ## Commands
 - `/iaam` – list of commands
 - `/iaam add <item link> <stack size> <price>` – add an item to your shop
 - `/iaam clear` – remove all items from your shop
 - `/iaam name [<name>]` – set the name of your shop; without a name, a window opens
+- `/iaam open [<name>]` – open a player's shop; without a name, your target's. "anna", "Anna-Smith" and "Anna Smith" all work.
+- `/iaam nameplates on` / `/iaam nameplates off` – coin icon on the nameplates of players with items for sale (on by default)
 - `/iaam toggleshowall` – also list merchants without items
 - `/iaam diag`, `/iaam diag <player name>`, `/iaam diag show` – communication test, e.g. for bug reports
 - `/iaam debug on` / `/iaam debug off` – debug mode: lists your own character in the merchant tracker (marked "(you)"), so you can test the whole communication alone, and prints every addon message sent and received in the chat. Clicking your own entry opens your shop as other players receive it. Stays on after `/reload` until you turn it off.
@@ -64,6 +72,10 @@ Your bug report should answer following question:
 For problems with finding other merchants, the report of `/iaam diag` helps a lot.
 
 ## Release Notes
+- v3.0.0-alpha.2
+  - Coin icon above the nameplates of players with items for sale, compatible with any nameplate addon (`/iaam nameplates on|off`).
+  - Open a player's shop from your target (Shift-Ctrl-F7), the right-click menu ("Show shop") or with `/iaam open <name>`.
+  - Merchants are found in the background every few minutes, also with the merchant tracker closed.
 - v3.0.0-alpha.1
   - Ported to WoW Forever (interface 16001). Only WoW Forever is supported.
   - New communication (protocol v3): addon users find each other through a hidden chat channel; item lists are compressed and sent in a few messages.

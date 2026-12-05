@@ -1,3 +1,11 @@
+# IAmAMerchant v3.0.0-alpha.2
+
+**Alpha version for WoW Forever – still in development.** Please install it and add at least one item to your vendor window, so other players can find your shop.
+
+- Coin icon above the nameplates of players with items for sale. Works with any nameplate addon; friendly player nameplates must be enabled. Turn it off with `/iaam nameplates off`.
+- Open a player's shop from your target (new keybinding, default Shift-Ctrl-F7), from the right-click menu of players ("Show shop") or with `/iaam open <name>`.
+- Merchants are found in the background every few minutes, also with the merchant tracker closed.
+
 # IAmAMerchant v3.0.0-alpha.1
 
 **Alpha version for WoW Forever – still in development.** Please install it and add at least one item to your vendor window, so other players can find your shop.
