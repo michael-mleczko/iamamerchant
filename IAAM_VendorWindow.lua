@@ -367,6 +367,42 @@ end
 --
 --             IAAM.VW.Open()
 --
+--============================================================
+--
+--             IAAM.VW.OpenShop()
+--
+--  Opens the shop of a player by name: the own shop for this character
+--  (in debug mode the own shop as received over the network), else the
+--  list is requested from the player.
+--
+function IAAM.VW.OpenShop(Name)
+    if Name == nil or Name == "" then
+        return
+    end
+    if IAAM.NET.IsSelf(Name) and not IAAM.DEBUG.Enabled then
+        IAAM.VW.Toggle(Name)
+        return
+    end
+    print("IAmAMerchant: Asking "..Name.." for the items for sale...")
+    IAAM.VW.Open(Name)
+end
+
+--
+-- Opens the shop of a unit, e.g. "target"
+--
+function IAAM.VW.OpenUnit(Unit)
+    if not UnitExists(Unit) or not UnitIsPlayer(Unit) then
+        print("IAmAMerchant: Target a player to see their shop.")
+        return
+    end
+    local Name = IAAM.CORE.GetName(Unit)
+    if Name == nil then
+        print("IAmAMerchant: The game doesn't tell addons this player's name here.")
+        return
+    end
+    IAAM.VW.OpenShop(Name)
+end
+
 function IAAM.VW.Open(Name)
     IAAM.DEBUG.Print(false, "IAAM.VW.Open()")
     -- Close merchant window if open

@@ -18,6 +18,7 @@ IAAM.VERSION = C_AddOns.GetAddOnMetadata(AddonName, "Version") or "unknown"
 --
 BINDING_NAME_OPENPLAYER          = "Open vendor window"
 BINDING_NAME_OPENMERCHANTTRACKER = "Open merchant tracker"
+BINDING_NAME_OPENTARGET          = "Open target's shop"
 
 --============================================================
 --============================================================
@@ -281,6 +282,7 @@ function IAAM.CORE.PrintCommands(index)
     print("/iaam toggleshowall")
     print("/iaam clear")
     print("/iaam name [<name>] - set the name of your shop (up to 64 characters)")
+    print("/iaam open [<name>] - open a player's shop (without a name: your target's)")
     print("/iaam diag - test communication with this character only")
     print("/iaam diag <name> - test communication with another player")
     print("/iaam diag show - show the last diagnosis report")
