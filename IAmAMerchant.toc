@@ -1,7 +1,7 @@
 ## Interface: 16001
-## Title: IAmAMerchant (v3.0.0-alpha.1)
+## Title: IAmAMerchant (v3.0.0-alpha.2)
 ## Notes: Sell items to other players in a vendor window. ALPHA version in development - please install it and add at least one item to your shop. Type /iaam for help.
-## Version: 3.0.0-alpha.1
+## Version: 3.0.0-alpha.2
 ## SavedVariables: IAAM_Account
 ## SavedVariablesPerCharacter: IAAM_Character
 ## Author: NukiWolf2
@@ -15,5 +15,7 @@ IAAM_Link.lua
 IAAM_Slash.lua
 IAAM_Core.lua
 IAAM_Diag.lua
+IAAM_UnitMenu.lua
+IAAM_Nameplates.lua
 IAAM_VendorWindow.xml
 IAAM_MerchantTracker.xml

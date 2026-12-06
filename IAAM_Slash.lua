@@ -36,6 +36,24 @@ function IAAM.SLASH.HandleCommand(Message, EditBox)
         return
     end
     --
+    -- Open a shop: /iaam open [<name>]. Without a name, the target's shop.
+    --
+    if Command and string.lower(Command) == "open" then
+        if Argument == "" then
+            IAAM.VW.OpenUnit("target")
+        else
+            IAAM.VW.OpenShop(IAAM.NET.ResolveName(Argument))
+        end
+        return
+    end
+    --
+    -- Nameplate icons: /iaam nameplates on|off
+    --
+    if Command and string.lower(Command) == "nameplates" then
+        IAAM.NP.HandleCommand(Argument)
+        return
+    end
+    --
     -- Debug mode: /iaam debug on|off
     --
     if Command and string.lower(Command) == "debug" then

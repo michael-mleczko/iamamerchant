@@ -76,6 +76,8 @@ function IAAM.EVENT.Handlers.VARIABLES_LOADED(event, ...)
     end
     IAAM.DEBUG.Enabled = IAAM_Account.Debug == true
     IAAM.NET.Init()
+    IAAM.MENU.Init()
+    IAAM.NP.Init()
     --
     -- Make frames close on ESC
     --

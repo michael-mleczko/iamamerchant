@@ -34,6 +34,8 @@ IAmAMerchant turns you into a merchant like any NPC vendor:
 - Put the items you want to sell into your own **vendor window**, with stack size and price. It shows how many you have, including your bank.
 - Give your shop a **name** of up to 64 characters.
 - The **merchant tracker** lists the other players who use IAmAMerchant. Click a merchant to browse their items in a vendor window, then contact them to trade.
+- A small **coin icon** above the nameplates shows who has items for sale. It works with any nameplate addon.
+- Open a player's shop from your **target**, their **right-click menu** ("Show shop") or with **/iaam open**.
 
 No chat spam, no auction house fees.
 
@@ -41,6 +43,7 @@ No chat spam, no auction house fees.
 
 - **Shift-Ctrl-F5** opens your vendor window. Drag an item from your bags into it, enter stack size and price, done. Right-click an item to remove it.
 - **Shift-Ctrl-F6** opens the merchant tracker.
+- **Shift-Ctrl-F7** opens the shop of your target.
 - **/iaam** lists all commands, e.g. **/iaam name** to name your shop.
 
 ## Known limitations

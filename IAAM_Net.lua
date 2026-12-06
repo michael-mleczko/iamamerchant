@@ -59,7 +59,7 @@ IAAM.NET.Peers          = {}    -- Other addon users by name
 IAAM.NET.Requests       = {}    -- Item lists requested by this client, by request id
 IAAM.NET.Pinged         = {}    -- Time of the last HELLO by name, for the chat filter
 IAAM.NET.AutoPing       = false -- True while the merchant tracker is shown
-IAAM.NET.OnPeersChanged = nil   -- Called when the peer list changes (set by the merchant tracker)
+IAAM.NET.Listeners      = {}    -- Called when the peer list changes, see IAAM.NET.AddListener
 
 --============================================================
 --
@@ -140,10 +140,68 @@ function IAAM.NET.GetPeer(Name)
     return Peer
 end
 
+--
+-- Registers a function that is called when the peer list changes
+-- (merchant tracker, nameplate icons)
+--
+function IAAM.NET.AddListener(Listener)
+    table.insert(IAAM.NET.Listeners, Listener)
+end
+
 function IAAM.NET.NotifyChanged()
-    if IAAM.NET.OnPeersChanged then
-        IAAM.NET.OnPeersChanged()
+    for _, Listener in ipairs(IAAM.NET.Listeners) do
+        Listener()
     end
+end
+
+--
+-- Turns a player name as written by a person ("Anna Smith", "anna-smith",
+-- "Anna") into the form addon messages use ("Anna Smith"). A known
+-- addon user matching the text is preferred; a first name alone
+-- matches a known user if exactly one has it. A trailing realm
+-- ("Anna Smith-Realm") is removed.
+--
+function IAAM.NET.ResolveName(Text)
+    if type(Text) ~= "string" then
+        return nil
+    end
+    Text = strtrim(Text)
+    if Text == "" then
+        return nil
+    end
+    local Candidates = { Text }
+    local First, Surname = string.match(Text, "^([^%s%-]+)%-([^%s%-]+)$")
+    if First then
+        table.insert(Candidates, First.." "..Surname)
+    end
+    local WithoutRealm = string.match(Text, "^(.+ .+)%-[^%-]+$")
+    if WithoutRealm then
+        table.insert(Candidates, WithoutRealm)
+    end
+    for _, Candidate in ipairs(Candidates) do
+        local Lower = string.lower(Candidate)
+        for Name in pairs(IAAM.NET.Peers) do
+            if string.lower(Name) == Lower then
+                return Name
+            end
+        end
+    end
+    if not string.find(Text, "[%s%-]") then
+        local Match
+        local Prefix = string.lower(Text).." "
+        for Name in pairs(IAAM.NET.Peers) do
+            if string.sub(string.lower(Name), 1, #Prefix) == Prefix then
+                if Match then
+                    return Text -- more than one: let the player write the full name
+                end
+                Match = Name
+            end
+        end
+        if Match then
+            return Match
+        end
+    end
+    return Candidates[#Candidates]
 end
 
 function IAAM.NET.GetOwnNumItems()
@@ -292,7 +350,8 @@ function IAAM.NET.ReadRoster(DisplayIndex)
             Peer.NumItems = nil
         end
     end
-    if IAAM.NET.AutoPing then
+    if IAAM.NET.AutoPing or IAAM.NET.PingOnRoster then
+        IAAM.NET.PingOnRoster = false
         IAAM.NET.PingPeers(IAAM.NET.ForcePing)
         IAAM.NET.ForcePing = false
     end
@@ -315,16 +374,22 @@ function IAAM.NET.Refresh(Force)
     end
     local RequestTime = GetTime()
     IAAM.NET.RosterRequestTime = RequestTime
-    if IAAM.NET.RequestRoster() then
+    -- Reading the member list selects the channel in the game's Channels
+    -- window: don't change it while someone is looking at it
+    local ChannelWindowShown = ChannelFrame ~= nil and ChannelFrame:IsShown()
+    IAAM.NET.PingOnRoster = true
+    if not ChannelWindowShown and IAAM.NET.RequestRoster() then
         -- If the member list doesn't arrive, ask the players known so far
         C_Timer.After(3, function()
             if IAAM.NET.RosterRequestTime == RequestTime and (IAAM.NET.RosterReadTime or 0) < RequestTime then
+                IAAM.NET.PingOnRoster = false
                 IAAM.NET.PingPeers(IAAM.NET.ForcePing)
                 IAAM.NET.ForcePing = false
             end
         end)
     else
         -- Channel not listed (yet): ask the players known so far
+        IAAM.NET.PingOnRoster = false
         IAAM.NET.PingPeers(IAAM.NET.ForcePing)
         IAAM.NET.ForcePing = false
     end
